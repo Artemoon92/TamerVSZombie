@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Тамерлан VS зомби</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <canvas id="c" width="400" height="640"></canvas>
+  <button id="pauseBtn" title="Пауза (Esc / P)" hidden>⏸</button>
+
+  <!-- Главное меню -->
+  <div class="ov" id="menu">
+    <div class="avatar">🤠</div>
+    <p class="logo">ТАМЕРЛАН<br><span style="color:#ff3860;font-size:.78em">VS ЗОМБИ</span></p>
+    <p class="sub">4 Локации · Магазин Мака · Переработка</p>
+    <p class="hint">Управляй WASD или пальцем. Собирай золото с зомби, закупайся в магазинчике Мака между отделами и очисти офис!</p>
+
+    <button class="btn go" id="startBtn">В бой!</button>
+    <p class="hint" id="menuBestLine">Рекорд: 0 🧟 · Макс. отдел: 1</p>
+  </div>
+
+  <!-- Оверлей Паузы -->
+  <div class="ov" id="pauseModal" hidden>
+    <h2>ПАУЗА</h2>
+    <p class="sub" id="pauseWaveInfo">УРОВЕНЬ 1</p>
+    <div class="cards-wrap" style="max-width:240px;margin-top:6px">
+      <button class="btn go" id="resumeBtn">Продолжить</button>
+      <button class="btn" id="restartPauseBtn">Начать заново</button>
+      <button class="btn" id="toMenuPauseBtn">В главное меню</button>
+    </div>
+  </div>
+
+  <!-- Магазинчик Мака -->
+  <div class="ov shop-ov" id="shopModal" hidden>
+    <div class="shop-top">
+      <h2>🍔 МАГАЗИНЧИК МАКА</h2>
+      <p class="sub" id="shopSubTitle">ЗАКУПАЙСЯ ПЕРЕД СЛЕДУЮЩИМ ОТДЕЛОМ</p>
+      <div class="shop-bars">
+        <span class="shop-pill gold-pill" id="shopGold">💰 0</span>
+        <span class="shop-pill hp-pill" id="shopHp">❤️ 100 / 100</span>
+      </div>
+      <div class="shop-stats" id="shopStatsLine">Урон: 100% · Огонь: 100% · Скор: 100% · Броня: 0%</div>
+    </div>
+
+    <div class="shop-list" id="shopList"></div>
+
+    <button class="btn go shop-next-btn" id="nextWaveBtn">В следующий отдел! ➔</button>
+  </div>
+
+  <!-- Экран поражения -->
+  <div class="ov" id="over" hidden>
+    <h2 style="color:var(--hot)">Тамерлан пал!</h2>
+    <p class="big" id="score">0</p>
+    <p class="hint" id="bestLine"></p>
+
+    <div class="row" style="margin-top:8px">
+      <button class="btn go" id="again">В бой!</button>
+      <button class="btn" id="toMenu">В меню</button>
+    </div>
+  </div>
+
+  <!-- Экран Победы (развилка после 4-го отдела) -->
+  <div class="ov" id="victory" hidden>
+    <div class="avatar">🏆</div>
+    <h2 style="color:var(--mint)">ОФИС ОЧИЩЕН!<br>ТАМЕРЛАН ПОБЕДИЛ!</h2>
+    <p class="sub">Все 4 отдела освобождены от зомби</p>
+    <p class="big" id="winScore">0</p>
+    <p class="hint" id="winBestLine"></p>
+
+    <div class="cards-wrap" style="max-width:290px;margin-top:4px">
+      <button class="btn overtime-btn" id="overtimeBtn">🔥 Выйти на Переработку (Ур. 5+)</button>
+      <div class="row">
+        <button class="btn win-btn" id="playAgainWin">Начать заново</button>
+        <button class="btn" id="toMenuWin">В меню</button>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<!-- Подключение модулей строго по порядку -->
+<script src="js/1-config.js"></script>
+<script src="js/2-core.js"></script>
+<script src="js/3-player.js"></script>
+<script src="js/4-enemies.js"></script>
+<script src="js/5-bosses.js"></script>
+<script src="js/6-render-env.js"></script>
+<script src="js/7-render-actors.js"></script>
+<script src="js/8-render-ui.js"></script>
+<script src="js/9-main.js"></script>
+</body>
+</html>
