@@ -4,18 +4,25 @@
 
 Object.assign(Game, {
   drawProjectiles() {
-    // Пули Тамерлана (золотые) и осколки шрапнели (оранжевые)
+    const q = this.quality;
+    // Пули Тамерлана (золотые) и осколки шрапнели (оранжевые): трассер-спрайт (ТЗ §5.3 / G4)
     for (const b of this.b) {
-      x.save();
-      x.globalCompositeOperation = 'lighter';
-      x.strokeStyle = b.isShrapnel ? 'rgba(255,87,34,0.75)' : 'rgba(255,190,40,0.75)';
-      x.lineWidth = b.isShrapnel ? 3.2 : 4; x.lineCap = 'round';
-      x.beginPath(); x.moveTo(b.x, b.y); x.lineTo(b.x - b.vx * 1.8, b.y - b.vy * 1.8); x.stroke();
-      x.restore();
-
-      x.fillStyle = b.isShrapnel ? '#ff5722' : '#fff3b0';
-      x.strokeStyle = '#000'; x.lineWidth = 1;
-      x.beginPath(); x.arc(b.x, b.y, b.isShrapnel ? 2.8 : 3.4, 0, 7); x.fill(); x.stroke();
+      if (q === 'low') {
+        x.fillStyle = b.isShrapnel ? '#ff5722' : '#fff3b0';
+        x.beginPath(); x.arc(b.x, b.y, b.isShrapnel ? 2.8 : 3.4, 0, 7); x.fill();
+      } else {
+        x.save();
+        x.globalCompositeOperation = 'lighter';
+        const ang = Math.atan2(-b.vy, -b.vx); // спрайт ориентирован вдоль +X, хвост назад
+        const tr = b.isShrapnel ? GfxCache.tracer('#ffd9a0', 'rgba(255,87,34,0.6)', 16)
+                                : GfxCache.tracer('#fff3b0', 'rgba(255,190,40,0.6)', 18);
+        x.translate(b.x, b.y); x.rotate(ang);
+        x.drawImage(tr, -tr.width / dpr + 2, -4, tr.width / dpr, 8);
+        x.restore();
+        x.fillStyle = b.isShrapnel ? '#ff5722' : '#fff3b0';
+        x.strokeStyle = '#000'; x.lineWidth = 1;
+        x.beginPath(); x.arc(b.x, b.y, b.isShrapnel ? 2.8 : 3.4, 0, 7); x.fill(); x.stroke();
+      }
     }
 
     // Снаряды врагов и боссов
@@ -25,7 +32,13 @@ Object.assign(Game, {
         x.beginPath(); x.arc(b.x, b.y, b.r, 0, 7); x.fill(); x.stroke();
         x.fillStyle = '#141414'; x.beginPath(); x.arc(b.x, b.y, 1.8, 0, 7); x.fill();
       } else if (b.type === 'ak') {
-        // Контрастные неоново-алые пули АК-47 Зомбислава (чётко отличаются от золотых пуль Тамерлана)
+        // Контрастные неоново-алые пули АК-47 Зомбислава с glow-ореолом (ТЗ §5.3)
+        if (q !== 'low') {
+          x.save();
+          x.globalCompositeOperation = 'lighter';
+          x.drawImage(GfxCache.glow('red'), b.x - 9, b.y - 9, 18, 18);
+          x.restore();
+        }
         x.save();
         x.strokeStyle = '#090712'; x.lineWidth = 6.2; x.lineCap = 'round';
         x.beginPath(); x.moveTo(b.x, b.y); x.lineTo(b.x - b.vx * 2.5, b.y - b.vy * 2.5); x.stroke();
@@ -90,10 +103,7 @@ Object.assign(Game, {
       x.restore();
     }
 
-    const vig = x.createRadialGradient(W / 2, H / 2, 165, W / 2, H / 2, 360);
-    vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(1, this.hurtFlash > 0 ? `rgba(255,25,65,${this.hurtFlash * 0.028})` : 'rgba(5,4,12,0.42)');
-    x.fillStyle = vig; x.fillRect(0, 0, W, H);
+    // Виньетка и красная рамка урона вынесены в drawPostFx (кэшированные спрайты, ТЗ §4.1/§4.4)
 
     // Полоска HP
     const hpW = 124, hpH = 17, hpx = 12, hpy = 10;
@@ -112,6 +122,14 @@ Object.assign(Game, {
     rr(hpx + 2, hpy + 1.5, Math.max(0, hpW * hpRatio - 4), 5, 2.5); x.fill();
 
     strokeLabel(`HP: ${Math.round(this.hp)}/${this.maxHp}`, hpx + hpW / 2, hpy + hpH / 2 + 0.5, '#ffffff', '10px "Russo One",sans-serif');
+
+    // Пульсация красным при низком HP — только на medium/high (ТЗ §6)
+    if (this.quality !== 'low' && this.hp > 0 && hpRatio <= 0.25) {
+      x.save();
+      x.globalAlpha = 0.10 + 0.09 * Math.sin(this.t * 0.18);
+      x.drawImage(GfxCache.hurtBorder(), 0, 0, W, H);
+      x.restore();
+    }
 
     // Баланс золота в верхнем HUD
     strokeLabel(`💰 ЗОЛОТО: ${this.gold}`, 144, 19, '#ffcc33', '11px "Russo One",sans-serif', 'left');

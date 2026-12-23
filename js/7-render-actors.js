@@ -91,15 +91,13 @@ function drawHero(cx, cy, s = 0.54, legsAng = 0, torsoAng = 0, moving = false, f
   x.fillStyle = '#ffcc33'; x.fillRect(15, gunY - 2, 3, 3);
 
   if (muzzle > 0) {
+    // Вспышка выстрела: запечённый спрайт вместо per-frame path-композиции (ТЗ §5.2 / G4)
     x.save();
     x.globalCompositeOperation = 'lighter';
-    x.translate(16.5, gunY - 4);
-    const flScale = 0.8 + Math.random() * 0.5;
+    x.translate(16.5, gunY - 10);
+    const flScale = (0.8 + Math.random() * 0.5) * 0.36;
     x.scale(flScale, flScale);
-    x.fillStyle = 'rgba(255,140,20,0.75)';
-    x.beginPath(); x.moveTo(0, 2); x.lineTo(-9, -14); x.lineTo(0, -24); x.lineTo(9, -14); x.closePath(); x.fill();
-    x.fillStyle = '#fffbe0';
-    x.beginPath(); x.arc(0, -7, 5, 0, 7); x.fill();
+    x.drawImage(GfxCache.muzzle(), -64, -64, 128, 128);
     x.restore();
   }
   x.restore();
@@ -121,15 +119,23 @@ Object.assign(Game, {
       if (B.state === 'quake_air') {
         const tx = B.tx, ty = B.ty;
         const locked = (B.timer <= 32);
+        // Sine-in сжатие кольца-телеграфа: к моменту lock кольцо сходится плавно-ускоренно (ТЗ §5.4)
+        const k = Math.min(1, (90 - B.timer) / 58);          // прогресс телеграфа
+        const ringR = 30 - 12 * (locked ? Math.sin(((32 - B.timer) / 32) * Math.PI / 2) : 0);
         x.save();
-        x.fillStyle = locked ? 'rgba(255,0,68,0.45)' : 'rgba(0,0,0,0.58)';
-        x.beginPath(); x.arc(tx, ty, 24, 0, 7); x.fill();
+        x.fillStyle = locked ? `rgba(255,0,68,${0.28 + 0.30 * k})` : 'rgba(0,0,0,0.58)';
+        x.beginPath(); x.arc(tx, ty, 24 * (locked ? (1 - 0.12 * k) : 1), 0, 7); x.fill();
         x.strokeStyle = '#090712'; x.lineWidth = 4.5;
         if (!locked) x.setLineDash([5, 4]);
-        x.beginPath(); x.arc(tx, ty, 26, 0, 7); x.stroke();
+        x.beginPath(); x.arc(tx, ty, ringR, 0, 7); x.stroke();
         x.strokeStyle = locked ? '#ffffff' : '#ff0044';
         x.lineWidth = 2.2;
-        x.beginPath(); x.arc(tx, ty, 26, 0, 7); x.stroke();
+        x.beginPath(); x.arc(tx, ty, ringR, 0, 7); x.stroke();
+        // Пульсация предупреждения в фазе lock
+        if (locked && this.t % 10 < 5) {
+          x.globalAlpha = 0.5;
+          x.drawImage(GfxCache.glow('red'), tx - 22, ty - 22, 44, 44);
+        }
         x.restore();
       } else if (B.state === 'pinball_prep') {
         const locked = (B.timer <= 18);
