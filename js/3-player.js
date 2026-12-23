@@ -82,11 +82,11 @@ Object.assign(Game, {
         this.y += (dy / d) * curSpeed;
       }
       if (this.t % 7 === 0) {
-        this.particles.push({
+        this.emitParticle({
           x: this.x - Math.cos(this.moveAngle) * 8 + (Math.random() - 0.5) * 6,
           y: this.y + 9,
           vx: -Math.cos(this.moveAngle) * 0.4, vy: -0.2,
-          r: 2.2, life: 14, col: 'rgba(255,255,255,0.18)'
+          r: 2.2, life: 14, col: 'rgba(255,255,255,0.18)', kind: 'smoke', drag: 0.94
         });
       }
     }
@@ -149,10 +149,10 @@ Object.assign(Game, {
     this.aimAngle = lerpAngle(this.aimAngle, this.targetAimAngle, 0.38);
 
     if (this.buffCoffee > 0 && this.t % 4 === 0) {
-      this.particles.push({
+      this.emitParticle({
         x: this.x + (Math.random() - 0.5) * 12, y: this.y - 14,
         vx: (Math.random() - 0.5) * 0.4, vy: -0.8,
-        r: 3.2, life: 24, col: '#ffcc33aa'
+        r: 3.2, life: 24, col: '#ffcc33aa', kind: 'glow', glow: 'gold', drag: 0.96
       });
     }
   },
@@ -209,18 +209,19 @@ Object.assign(Game, {
     this.addPopup(this.x, this.y - 16, `-${finalDmg}`, '#ff3860');
     this.inv = CONFIG.player.invFrames;
     this.hurtFlash = 16;
-    this.shake = Math.max(this.shake, 5);
+    this.addShake(5);
 
     if (this.thornsLvl > 0) {
       const thornDmg = this.thornsLvl >= 2 ? 12 : 6;
       this.shockwaves.push({ x: this.x, y: this.y, r: 10, maxR: 75, speed: 4.2, type: 'thorns' });
+      this.addRing(this.x, this.y, '#2ee6b1', 78, 16, 3);
       this.addPopup(this.x, this.y - 28, '💥 КОЛЬЦО ШИПОВ!', '#2ee6b1');
       for (let s = 0; s < 12; s++) {
         const sa = (s / 12) * Math.PI * 2;
-        this.particles.push({
+        this.emitParticle({
           x: this.x + Math.cos(sa) * 12, y: this.y + Math.sin(sa) * 12,
           vx: Math.cos(sa) * 3.4, vy: Math.sin(sa) * 3.4,
-          r: 3.5, life: 18, col: '#2ee6b1'
+          r: 3.5, life: 18, col: '#2ee6b1', kind: 'spark', drag: 0.92
         });
       }
       for (let i = 0; i < this.z.length; i++) {
@@ -308,7 +309,7 @@ Object.assign(Game, {
     const laneY = Math.max(102, Math.min(H - 82, this.y));
     this.inv = Math.max(this.inv, 95); // Полная защита игрока от любого урона
     this.isGrabbed = false;
-    this.shake = 8;
+    this.addShake(8);
 
     // Вражеские снаряды сразу сдувает волной
     this.bb = [];
@@ -371,20 +372,20 @@ Object.assign(Game, {
       const T = this.tiguan;
       if (T.phase === 'warn') {
         T.timer--;
-        this.shake = Math.max(this.shake, 2.5);
+        this.addShake(2.5);
         if (T.timer <= 0) {
           T.phase = 'drive';
         }
       } else if (T.phase === 'drive') {
         T.x += T.vx;
-        this.shake = Math.max(this.shake, 5.2);
+        this.addShake(5.2);
         if (this.t % 2 === 0) {
           this.tracks.push({ x: T.x - 36, y: T.y - 18, life: 230 });
           this.tracks.push({ x: T.x - 36, y: T.y + 18, life: 230 });
-          this.particles.push({
+          this.emitParticle({
             x: T.x - 54, y: T.y + (Math.random() - 0.5) * 22,
             vx: -1.8 - Math.random(), vy: (Math.random() - 0.5) * 0.8,
-            r: 4.5 + Math.random() * 3.5, life: 24, col: 'rgba(180,190,210,0.38)'
+            r: 4.5 + Math.random() * 3.5, life: 24, col: 'rgba(180,190,210,0.38)', kind: 'smoke', drag: 0.95
           });
         }
         // Если за время проезда успели появиться новые зомби — машина сбивает и их
@@ -481,9 +482,6 @@ Object.assign(Game, {
 
     for (const p of this.popups) { p.y -= 0.32; p.life--; }
     this.popups = this.popups.filter(p => p.life > 0);
-
-    for (const pt of this.particles) { pt.x += pt.vx; pt.y += pt.vy; pt.life--; }
-    this.particles = this.particles.filter(pt => pt.life > 0);
 
     for (const sh of this.shells) {
       sh.x += sh.vx; sh.y += sh.vy;

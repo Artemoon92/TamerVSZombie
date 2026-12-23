@@ -21,6 +21,7 @@ Object.assign(Game, {
     if (this.updateBoss()) return;
 
     this.updatePickupsAndEffects();
+    this.updateParticles();      // пул частиц (drag/grav/decal) — ТЗ §3.1
   },
 
   draw() {
@@ -127,6 +128,14 @@ function toMenu() {
 }
 
 $('startBtn').onclick = start;
+
+// Селектор качества графики (ТЗ §6.1)
+(() => {
+  const sel = document.getElementById('qualitySelect');
+  if (!sel) return;
+  sel.value = Game.quality;
+  sel.onchange = () => Game.setQuality(sel.value);
+})();
 $('again').onclick = start;
 $('toMenu').onclick = toMenu;
 
