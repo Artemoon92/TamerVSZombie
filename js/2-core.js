@@ -16,7 +16,14 @@ bgCv.height = H * dpr;
 
 const $ = id => document.getElementById(id);
 const store = {
-  get(k) { try { return +localStorage.getItem('tam_' + k) || 0; } catch (e) { return 0; } },
+  get(k) {
+    try {
+      const raw = localStorage.getItem('tam_' + k);
+      if (raw === null) return 0;
+      const n = +raw;
+      return Number.isNaN(n) ? raw : n;   // строковые значения (low/med/high) читаются как строки
+    } catch (e) { return 0; }
+  },
   set(k, v) { try { localStorage.setItem('tam_' + k, v); } catch (e) {} }
 };
 
@@ -146,6 +153,11 @@ const Game = {
     this.resist = 0.0;
 
     this.inv = 0; this.t = 0; this.k = 0; this.shake = 0;
+    this.shakeDx = 0; this.shakeDy = 0;
+    // Уровень графики (ТЗ §6): low | med | high; сохраняется между сессиями
+    this.quality = store.get('gfx_quality') || this.detectQuality();
+    if (!['low', 'med', 'high'].includes(this.quality)) this.quality = 'high';
+    this.particleCap = this.quality === 'low' ? 150 : (this.quality === 'med' ? 350 : 600);
     this.hurtFlash = 0;
     this.recoil = 0;
     this.muzzleFlash = 0;
@@ -172,6 +184,7 @@ const Game = {
     this.fires = []; this.spikes = []; this.shockwaves = [];
     this.popups = []; this.particles = []; this.tracks = [];
     this.decals = []; this.shells = []; this.ghosts = [];
+    this.rings = []; this.flashes = []; this.corpses = [];
     this.slashTrails = [];
     this.carpetBombs = [];
     this.tiguan = null;
@@ -236,5 +249,116 @@ const Game = {
   addDecal(px, py, col, r) {
     this.decals.push({ x: px, y: py, col, r, life: 360, maxLife: 360, seed: Math.random() * 6 });
     if (this.decals.length > 45) this.decals.shift();
+  },
+
+  /* ---------- GFX-расширения (ТЗ: этапы 1-2) ---------- */
+
+  // Пул частиц: переиспользование объектов вместо аллокаций (G1)
+  emitParticle(o) {
+    const cap = this.particleCap;
+    if (this.particles.length >= cap) return null;
+    const p = ParticlePool.acquire();
+    p.x = o.x; p.y = o.y;
+    p.vx = o.vx || 0; p.vy = o.vy || 0;
+    p.r = o.r || 2;
+    p.life = o.life || 18; p.maxLife = p.life;
+    p.col = o.col || '#ffffff';
+    p.kind = o.kind || 'dot';        // dot | spark | smoke | blood | glow
+    p.glow = o.glow || null;         // имя пресета GfxCache для kind:'glow'
+    p.drag = o.drag !== undefined ? o.drag : 1;
+    p.grav = o.grav || 0;
+    p.decal = o.decal || null;       // цвет декали, которую оставит blood-частица
+    this.particles.push(p);
+    return p;
+  },
+
+  updateParticles() {
+    const arr = this.particles;
+    let w = 0;
+    for (let i = 0; i < arr.length; i++) {
+      const p = arr[i];
+      p.vy += p.grav;
+      p.vx *= p.drag; p.vy *= p.drag;
+      p.x += p.vx; p.y += p.vy;
+      p.life--;
+      if (p.life <= 0) {
+        if (p.kind === 'blood' && p.decal && Math.abs(p.vy) < 0.4) {
+          this.addDecal(p.x, p.y, p.decal, p.r * 0.9);
+        }
+        ParticlePool.release(p);
+      } else {
+        arr[w++] = p;
+      }
+    }
+    arr.length = w;
+  },
+
+  // Направленная тряска: dx/dy — вектор удара (G5). Без параметров — изотропно
+  addShake(amount, dirX = 0, dirY = 0) {
+    if (amount <= this.shake) return;
+    this.shake = amount;
+    const d = Math.hypot(dirX, dirY);
+    if (d > 0.001) { this.shakeDx = dirX / d; this.shakeDy = dirY / d; }
+    else { this.shakeDx = 0; this.shakeDy = 0; }
+  },
+
+  // Кольцевая ударная волна (hit-pop / смерть / подбор, ТЗ §3.5, §4.4)
+  addRing(rx, ry, col, maxR = 34, life = 12, lw = 3) {
+    if (this.rings.length > 40) this.rings.shift();
+    this.rings.push({ x: rx, y: ry, r: 4, maxR, col, life, maxLife: life, lw });
+  },
+
+  // Полноэкранная вспышка (смерть босса, ТЗ §4.4)
+  addFlash(col, frames) {
+    this.flashes.push({ col, timer: frames, maxTimer: frames });
+  },
+
+  drawRings() {
+    const arr = this.rings;
+    let w = 0;
+    for (let i = 0; i < arr.length; i++) {
+      const r = arr[i];
+      const k = 1 - r.life / r.maxLife;
+      x.save();
+      x.globalAlpha = (1 - k) * 0.9;
+      x.strokeStyle = r.col;
+      x.lineWidth = r.lw * (1 - k * 0.7);
+      x.beginPath(); x.arc(r.x, r.y, r.r + (r.maxR - r.r) * k, 0, 7); x.stroke();
+      x.restore();
+      r.life--;
+      if (r.life > 0) arr[w++] = r;
+    }
+    arr.length = w;
+  },
+
+  drawFlashes() {
+    const arr = this.flashes;
+    let w = 0;
+    for (let i = 0; i < arr.length; i++) {
+      const f = arr[i];
+      x.save();
+      x.globalAlpha = 0.9 * (f.timer / f.maxTimer);
+      x.fillStyle = f.col;
+      x.fillRect(0, 0, W, H);
+      x.restore();
+      f.timer--;
+      if (f.timer > 0) arr[w++] = f;
+    }
+    arr.length = w;
+  },
+
+  // Авто-выбор качества по devicePixelRatio / touch (ТЗ §6)
+  detectQuality() {
+    if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return 'med';
+    return (window.devicePixelRatio || 1) <= 1 ? 'high' : 'high';
+  },
+
+  setQuality(q) {
+    if (!['low', 'med', 'high'].includes(q)) return;
+    this.quality = q;
+    this.particleCap = q === 'low' ? 150 : (q === 'med' ? 350 : 600);
+    store.set('gfx_quality', q);
+    const sel = document.getElementById('qualitySelect');
+    if (sel) sel.value = q;
   }
 };

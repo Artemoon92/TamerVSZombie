@@ -272,17 +272,24 @@ Object.assign(Game, {
     x.strokeStyle = '#cbd5e1'; x.lineWidth = 1.3;
     x.beginPath(); x.moveTo(47, -16); x.lineTo(47, 7); x.stroke();
     x.fillStyle = '#e0f2fe';
-    x.shadowColor = '#38bdf8'; x.shadowBlur = 8;
-    rr(44, -20, 6, 8, 2); x.fill();
-    rr(44, 3, 6, 8, 2); x.fill();
-    x.shadowBlur = 0;
+    // Фары Tiguan: glow-спрайт вместо дорогого shadowBlur (ТЗ §3.2 / G3)
+    x.save();
+    x.globalCompositeOperation = 'lighter';
+    x.drawImage(GfxCache.glow('cyan'), 47 - 11, -16 - 11, 22, 22);
+    x.drawImage(GfxCache.glow('cyan'), 47 - 11, 7 - 11, 22, 22);
+    x.restore();
+    x.beginPath(); rr(44, -20, 6, 8, 2); x.fill();
+    x.beginPath(); rr(44, 3, 6, 8, 2); x.fill();
 
     x.fillStyle = '#ff1e42';
-    x.shadowColor = '#ff1e42'; x.shadowBlur = 8;
-    rr(-51, -19, 4.5, 9, 1.5); x.fill();
-    rr(-51, 1, 4.5, 9, 1.5); x.fill();
+    x.save();
+    x.globalCompositeOperation = 'lighter';
+    x.drawImage(GfxCache.glow('red'), -49 - 9, -14.5 - 9, 18, 18);
+    x.drawImage(GfxCache.glow('red'), -49 - 9, 5.5 - 9, 18, 18);
+    x.restore();
+    x.beginPath(); rr(-51, -19, 4.5, 9, 1.5); x.fill();
+    x.beginPath(); rr(-51, 1, 4.5, 9, 1.5); x.fill();
     x.fillRect(-50, -11, 2.5, 13);
-    x.shadowBlur = 0;
 
     x.fillStyle = '#0d111a';
     x.strokeStyle = '#334155'; x.lineWidth = 1.6;
@@ -427,14 +434,12 @@ Object.assign(Game, {
     }
 
     for (const f of this.fires) {
+      // Костёр: запечённый ember-glow спрайт вместо per-frame createRadialGradient (ТЗ §3.2 / G2)
+      const fr = f.r * (0.9 + Math.sin(this.t * 0.4 + f.x) * 0.12);
       x.save();
       x.globalCompositeOperation = 'lighter';
       x.globalAlpha = Math.min(1, f.life / 35);
-      const fGrad = x.createRadialGradient(f.x, f.y, 2, f.x, f.y, f.r);
-      fGrad.addColorStop(0, '#fff3b0');
-      fGrad.addColorStop(0.5, '#ff9f1c');
-      fGrad.addColorStop(1, 'rgba(255,40,10,0)');
-      x.fillStyle = fGrad; x.beginPath(); x.arc(f.x, f.y, f.r * (0.9 + Math.sin(this.t * 0.4 + f.x) * 0.12), 0, 7); x.fill();
+      x.drawImage(GfxCache.glow('ember'), f.x - fr, f.y - fr, fr * 2, fr * 2);
       x.restore();
     }
 
@@ -568,12 +573,14 @@ Object.assign(Game, {
     }
 
     if (this.buffHookah > 0) {
+      // Аура кальяна: запечённый glow-спрайт вместо per-frame градиента (ТЗ §3.2 / G2)
       x.save();
-      const grad = x.createRadialGradient(this.x, this.y, 10, this.x, this.y, 62);
-      grad.addColorStop(0, 'rgba(220,245,255,0.45)');
-      grad.addColorStop(1, 'rgba(77,195,255,0.08)');
-      x.fillStyle = grad; x.beginPath(); x.arc(this.x, this.y, 62, 0, 7); x.fill();
-      x.strokeStyle = 'rgba(160,230,255,0.55)'; x.lineWidth = 1.5; x.stroke();
+      x.globalCompositeOperation = 'lighter';
+      const hr = 62;
+      x.drawImage(GfxCache.glow('hookah'), this.x - hr, this.y - hr, hr * 2, hr * 2);
+      x.globalCompositeOperation = 'source-over';
+      x.strokeStyle = 'rgba(160,230,255,0.55)'; x.lineWidth = 1.5;
+      x.beginPath(); x.arc(this.x, this.y, hr, 0, 7); x.stroke();
       x.restore();
     }
 
@@ -584,9 +591,189 @@ Object.assign(Game, {
       x.beginPath(); x.arc(gh.x, gh.y, gh.r, 0, 7); x.fill();
       x.restore();
     }
+  },
 
-    for (const pt of this.particles) {
-      x.fillStyle = pt.col; x.beginPath(); x.arc(pt.x, pt.y, pt.r, 0, 7); x.fill();
+  /* ---------- Живой фон, тон локации и динамический свет (ТЗ §4.1–4.3) ---------- */
+  drawAmbientFx() {
+    const locIdx = ((this.wave - 1) % 4) + 1;
+    const q = this.quality;
+
+    // Цветовой тон локации поверх bgCv
+    if (q !== 'low') {
+      const tints = [null, 'rgba(255,196,90,0.07)', 'rgba(80,255,180,0.06)', 'rgba(70,110,255,0.09)', 'rgba(60,255,200,0.06)'];
+      x.save();
+      x.fillStyle = tints[locIdx];
+      x.fillRect(0, 0, W, H);
+      x.restore();
     }
+
+    // Лунный свет на парковке (волна 3) — статичный radial-спрайт из угла
+    if (locIdx === 3 && q === 'high') {
+      x.save();
+      x.globalCompositeOperation = 'lighter';
+      x.drawImage(GfxCache.glow('moon'), -70, -40, 300, 300);
+      x.restore();
+    }
+
+    // Мерцание фонаря парковки (G9): спрайт поверх статичной нарисованной «лампы» в bg
+    if (locIdx === 3) {
+      const flick = 0.75 + 0.25 * Math.abs(Math.sin(this.t * 0.11) * Math.sin(this.t * 0.037 + 2));
+      const lr = 95 * (0.94 + flick * 0.08);
+      x.save();
+      x.globalCompositeOperation = 'lighter';
+      x.globalAlpha = 0.35 + flick * 0.4;
+      x.drawImage(GfxCache.glow('lampWarm'), 200 - lr, 75 - lr, lr * 2, lr * 2);
+      x.restore();
+    }
+
+    // Ночная локация: лёгкое затемнение краёв (без multiply-слоя на low)
+    if (locIdx === 3 && q !== 'low') {
+      x.save();
+      x.fillStyle = 'rgba(6,8,20,0.18)';
+      x.fillRect(0, 0, W, H);
+      x.restore();
+    }
+
+    // Фонарик героя по направлению прицела (cone) — med/high
+    if (q !== 'low') {
+      x.save();
+      x.globalCompositeOperation = 'lighter';
+      x.translate(this.x, this.y);
+      x.rotate(this.aimAngle);
+      const fl = GfxCache.flashlight();
+      x.drawImage(fl, 6, -fl.height / dpr / 2, fl.width / dpr, fl.height / dpr);
+      x.restore();
+    }
+
+    if (q === 'low') return;
+
+    // Живые детали локаций: ≤40 дешёвых примитивов, без градиентов в цикле (ТЗ §4.3)
+    if (locIdx === 1) {
+      // Офис: дрейфующая пыль
+      x.save();
+      x.fillStyle = 'rgba(255,240,200,0.20)';
+      const n = q === 'high' ? 22 : 12;
+      for (let i = 0; i < n; i++) {
+        const px = (i * 97 + Math.sin(this.t * 0.006 + i * 2.3) * 26 + this.t * 0.08 * ((i % 3) - 1)) % W;
+        const py = 60 + ((i * 149 + this.t * 0.12 * (0.5 + (i % 4) * 0.25)) % (H - 90));
+        x.fillRect((px + W) % W, py, 1.6, 1.6);
+      }
+      x.restore();
+      // Мигающие мониторы на столах (мигание раз в ~20 кадров)
+      if (this.t % 20 < 12) {
+        x.save();
+        x.fillStyle = 'rgba(56,189,248,0.30)';
+        x.fillRect(28, 78, 22, 14); x.fillRect(W - 82, 78, 22, 14);
+        x.fillRect(28, H - 58, 22, 14); x.fillRect(W - 82, H - 58, 22, 14);
+        x.restore();
+      }
+    } else if (locIdx === 2) {
+      // Спортзал: бегущий блик по штангам
+      const gx = (this.t * 2.4) % (W + 160) - 80;
+      x.save();
+      x.globalCompositeOperation = 'lighter';
+      x.fillStyle = 'rgba(255,255,255,0.10)';
+      x.beginPath();
+      x.moveTo(gx - 14, 52); x.lineTo(gx + 14, 52); x.lineTo(gx - 4, H); x.lineTo(gx - 32, H);
+      x.closePath(); x.fill();
+      x.restore();
+    } else if (locIdx === 4) {
+      // Болото: дрейф тумана — 3 больших полупрозрачных эллипса
+      x.save();
+      x.fillStyle = 'rgba(215,235,215,0.07)';
+      for (let i = 0; i < 3; i++) {
+        const fx = (i * 160 + Math.sin(this.t * 0.004 + i * 2) * 60 + this.t * 0.15) % (W + 200) - 100;
+        const fy = 160 + i * 150 + Math.cos(this.t * 0.005 + i) * 18;
+        x.beginPath(); x.ellipse(fx, fy, 110, 30, 0, 0, 7); x.fill();
+      }
+      x.restore();
+    }
+  },
+
+  /* ---------- Трупы зомби: падение + fade (ТЗ §5.1 / G8) ---------- */
+  spawnCorpse(z) {
+    if (this.corpses.length > 18) this.corpses.shift();
+    this.corpses.push({
+      x: z.x, y: z.y, r: z.r,
+      rot: (z.uid % 7) / 7 * Math.PI * 2,          // детерминированный угол по uid
+      life: this.quality === 'low' ? 90 : 200,
+      maxLife: this.quality === 'low' ? 90 : 200,
+      col: z.type === 'spit' ? '#457a58' : (z.type === 'run' ? '#5c2323' : '#4a3f35')
+    });
+  },
+
+  drawCorpses() {
+    const arr = this.corpses;
+    let w = 0;
+    for (let i = 0; i < arr.length; i++) {
+      const c = arr[i];
+      const k = 1 - c.life / c.maxLife;           // 0..1
+      const fall = Math.min(1, k * 5);            // первые 20% жизни — тело «складывается»
+      x.save();
+      x.globalAlpha = Math.max(0, 0.55 * (1 - Math.max(0, (k - 0.6) / 0.4)));
+      x.translate(c.x, c.y);
+      x.rotate(c.rot);
+      x.scale(1, 1 - 0.75 * fall);
+      x.fillStyle = c.col;
+      x.beginPath(); x.ellipse(0, 0, c.r * 0.95, c.r * 0.6, 0, 0, 7); x.fill();
+      x.fillStyle = 'rgba(120,20,20,0.35)';
+      x.beginPath(); x.arc(c.r * 0.4, c.r * 0.2, c.r * 0.3, 0, 7); x.fill();
+      x.restore();
+      c.life--;
+      if (c.life > 0) arr[w++] = c;
+    }
+    arr.length = w;
+  },
+
+  /* ---------- Рендер частиц из пула с типизацией (ТЗ §3.3 / G1) ---------- */
+  drawParticles() {
+    const arr = this.particles;
+    // Сначала недосвечивающие (кровь/дым обычными кружками — дешевле композитинга)
+    for (let i = 0; i < arr.length; i++) {
+      const p = arr[i];
+      if (p.kind === 'spark' || p.kind === 'glow') continue;
+      const k = p.life / p.maxLife;
+      x.globalAlpha = Math.min(1, k * 1.4);
+      x.fillStyle = p.col;
+      const rr = p.kind === 'smoke' ? p.r * (1 + (1 - k) * 1.6) : p.r * (0.4 + k * 0.6);
+      x.beginPath(); x.arc(p.x, p.y, rr, 0, 7); x.fill();
+    }
+    // Искры и glow — lighter + масштабированный спрайт свечения
+    x.save();
+    x.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < arr.length; i++) {
+      const p = arr[i];
+      const k = p.life / p.maxLife;
+      if (p.kind === 'spark') {
+        x.globalAlpha = k;
+        x.strokeStyle = p.col;
+        x.lineWidth = Math.max(0.8, p.r * k);
+        x.lineCap = 'round';
+        x.beginPath();
+        x.moveTo(p.x, p.y);
+        x.lineTo(p.x - p.vx * 2.2, p.y - p.vy * 2.2);
+        x.stroke();
+      } else if (p.kind === 'glow') {
+        x.globalAlpha = k * 0.9;
+        const gr = p.r * (0.6 + k * 0.9) * 2.4;
+        x.drawImage(GfxCache.glow(p.glow || 'white'), p.x - gr, p.y - gr, gr * 2, gr * 2);
+      }
+    }
+    x.restore();
+    x.globalAlpha = 1;
+  },
+
+  /* ---------- Постобработка: виньетка-спрайт, вспышки, рамка урона (ТЗ §4.1, §4.4) ---------- */
+  drawPostFx() {
+    x.drawImage(GfxCache.vignette(), 0, 0, W, H);
+
+    if (this.hurtFlash > 0) {
+      x.save();
+      x.globalAlpha = Math.min(1, this.hurtFlash / 16);
+      x.drawImage(GfxCache.hurtBorder(), 0, 0, W, H);
+      x.restore();
+    }
+
+    this.drawFlashes();
   }
 });

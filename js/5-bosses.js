@@ -124,7 +124,7 @@ Object.assign(Game, {
         }
         if (Math.hypot(B.x - this.x, B.y - this.y) < B.r + 10) {
           if (!this.inv && this.buffHookah === 0) {
-            this.takeDamage(Math.round(22 * bMult)); this.shake = 8;
+            this.takeDamage(Math.round(22 * bMult)); this.addShake(8);
             const hitA = Math.atan2(B.vy, B.vx);
             this.x = Math.max(18, Math.min(W - 18, this.x + Math.cos(hitA) * 36));
             this.y = Math.max(66, Math.min(H - 26, this.y + Math.sin(hitA) * 36));
@@ -140,7 +140,7 @@ Object.assign(Game, {
 
           if (hitLeft || hitRight || hitTop || hitBot) {
             B.bounces--;
-            this.shake = 4.5;
+            this.addShake(4.5);
             if (B.bounces < 0) {
               B.state = 'chase'; B.timer = 125;
             } else {
@@ -170,7 +170,7 @@ Object.assign(Game, {
       B.timer--;
       if (B.timer <= 0) {
         B.x = B.tx; B.y = B.ty; B.untargetable = false;
-        this.shake = 9;
+        this.addShake(9);
         this.addDecal(B.x, B.y, 'rgba(15,12,24,0.45)', 24);
         if (!this.inv && this.buffHookah === 0 && Math.hypot(this.x - B.x, this.y - B.y) < 24) {
           this.takeDamage(Math.round(20 * bMult)); if (this.hp <= 0) { over(this.k); return true; }
@@ -202,7 +202,7 @@ Object.assign(Game, {
           for (let i = 0; i < 18; i++) {
             const pa = Math.random() * Math.PI * 2;
             const spd = 0.6 + Math.random() * 2.4;
-            this.particles.push({ x: B.x, y: B.y, vx: Math.cos(pa) * spd, vy: Math.sin(pa) * spd, r: 13, life: 42, col: 'rgba(85,95,115,0.75)' });
+            this.emitParticle({ x: B.x, y: B.y, vx: Math.cos(pa) * spd, vy: Math.sin(pa) * spd, r: 13, life: 42, col: 'rgba(85,95,115,0.75)', kind: 'smoke', drag: 0.96 })
           }
           B.state = 'stealth_vanish'; B.timer = 42;
           B.untargetable = true;
@@ -211,7 +211,7 @@ Object.assign(Game, {
         } else {
           B.state = 'tagil_cry'; B.timer = 36;
           B.shoutTimer = 110;
-          this.shake = 8;
+          this.addShake(8);
           this.showBanner('🔥 СИЛА ТАГИЛА! 🔥');
           const activeRunners = this.z.filter(z => z.type === 'run' && z.hp > 0).length;
           const toSpawn = Math.max(0, Math.min(6, 8 - activeRunners));
@@ -239,7 +239,7 @@ Object.assign(Game, {
         this.slashTrails.push({ x1: sx, y1: sy, x2: ex, y2: ey, life: 20, maxLife: 20 });
         B.x = ex; B.y = ey;
         B.slashFx = 20;
-        this.shake = 7;
+        this.addShake(7);
 
         const ldx = ex - sx, ldy = ey - sy;
         const len2 = ldx * ldx + ldy * ldy || 1;
@@ -288,7 +288,7 @@ Object.assign(Game, {
         else if (B.y > H - 26) { B.y = H - 26; B.vy *= -1; }
 
         if (!this.inv && this.buffHookah === 0 && Math.hypot(this.x - B.x, this.y - B.y) < B.r + 12) {
-          this.takeDamage(Math.round(18 * bMult)); this.shake = 6;
+          this.takeDamage(Math.round(18 * bMult)); this.addShake(6);
           if (this.hp <= 0) { over(this.k); return true; }
         }
         if (B.dashTick <= 0) {
@@ -394,7 +394,7 @@ Object.assign(Game, {
         B.state = 'ak_ult';
         B.timer = zCfg.akDuration || 180;
         B.akAngle = 0;
-        this.shake = 7;
+        this.addShake(7);
       }
     } else if (B.state === 'ak_ult') {
       B.timer--;
@@ -404,7 +404,7 @@ Object.assign(Game, {
       const dir = (phase % 2 === 0) ? 1 : -1;
       B.akAngle += 0.020 * dir + Math.sin(elapsed * 0.12) * 0.012;
       if (B.timer % (zCfg.akFireRate || 10) === 0) {
-        this.shake = Math.max(this.shake, 2.0);
+        this.addShake(2.0);
         const bulletCurve = 0.0065 * dir;
         for (let arm = 0; arm < 3; arm++) {
           const a = B.akAngle + arm * (Math.PI * 2 / 3);
@@ -489,7 +489,7 @@ Object.assign(Game, {
         B.maxPullTimer = 15;
         this.isGrabbed = true;
         this.kbVx = 0; this.kbVy = 0;
-        this.shake = 5;
+        this.addShake(5);
         this.addPopup(this.x, this.y - 22, 'ПОЙМАН!', '#ff3860');
       } else if (B.handDist >= B.maxHandDist || gx < 14 || gx > W - 14 || gy < 58 || gy > H - 18) {
         B.state = 'grab_retract';
@@ -515,7 +515,7 @@ Object.assign(Game, {
         this.isGrabbed = false;
         B.handDist = 0;
         B.swingFx = 16;
-        this.shake = 10;
+        this.addShake(10);
         this.addPopup(this.x, this.y - 24, '💥 СИЛОВОЙ ПРИЁМ!', '#ff3860');
         if (this.buffHookah === 0) {
           this.takeDamage(Math.round(20 * bMult));
@@ -592,7 +592,7 @@ Object.assign(Game, {
 
         if (Math.hypot(B.x - this.x, B.y - this.y) < B.r + 14) {
           if (!this.inv && this.buffHookah === 0) {
-            this.takeDamage(Math.round(20 * bMult)); this.shake = 7;
+            this.takeDamage(Math.round(20 * bMult)); this.addShake(7);
             const hitA = Math.atan2(B.vy, B.vx);
             this.x = Math.max(18, Math.min(W - 18, this.x + Math.cos(hitA) * 36));
             this.y = Math.max(66, Math.min(H - 26, this.y + Math.sin(hitA) * 36));
@@ -608,7 +608,7 @@ Object.assign(Game, {
 
         if (hitWall) {
           B.bounces--;
-          this.shake = 4.5;
+          this.addShake(4.5);
           if (B.bounces < 0) {
             B.state = 'chase';
             B.timer = 135;
@@ -637,10 +637,10 @@ Object.assign(Game, {
       }
       if (B.timer <= 0) {
         B.untargetable = false;
-        this.shake = 6;
+        this.addShake(6);
         for (let p = 0; p < 10; p++) {
           const pa = Math.random() * Math.PI * 2;
-          this.particles.push({ x: B.x, y: B.y, vx: Math.cos(pa) * 2.2, vy: Math.sin(pa) * 2.2, r: 4, life: 25, col: '#8c694a' });
+          this.emitParticle({ x: B.x, y: B.y, vx: Math.cos(pa) * 2.2, vy: Math.sin(pa) * 2.2, r: 4, life: 25, col: '#8c694a', kind: 'smoke', drag: 0.93 });
         }
         B.state = 'chase'; B.timer = 140;
       }
@@ -685,15 +685,18 @@ Object.assign(Game, {
   },
 
   onBossKilled() {
-    this.k += 10;
-    this.isGrabbed = false;
-    this.kbVx = 0; this.kbVy = 0;
     const bx = this.boss ? this.boss.x : 200;
     const by = this.boss ? this.boss.y : 300;
+    this.k += 10;
+    this.addFlash('#ffffff', 6);
+    this.addRing(bx, by, '#ffcc33', 120, 26, 4);
+    this.addRing(bx, by, '#ff3860', 90, 20, 3);
+    this.isGrabbed = false;
+    this.kbVx = 0; this.kbVy = 0;
     for (let p = 0; p < 24; p++) {
       const pa = Math.random() * Math.PI * 2;
       const spd = 1.5 + Math.random() * 4;
-      this.particles.push({ x: bx, y: by, vx: Math.cos(pa) * spd, vy: Math.sin(pa) * spd, r: 4, life: 32, col: p % 2 === 0 ? '#ffcc33' : '#ff3860' });
+      this.emitParticle({ x: bx, y: by, vx: Math.cos(pa) * spd, vy: Math.sin(pa) * spd, r: 4, life: 32, col: p % 2 === 0 ? '#ffcc33' : '#ff3860', kind: 'glow', glow: p % 2 === 0 ? 'gold' : 'red', drag: 0.94 });
     }
 
     this.boss = null;

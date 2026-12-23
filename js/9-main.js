@@ -21,25 +21,36 @@ Object.assign(Game, {
     if (this.updateBoss()) return;
 
     this.updatePickupsAndEffects();
+    this.updateParticles();      // пул частиц (drag/grav/decal) — ТЗ §3.1
   },
 
   draw() {
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     x.save();
     if (this.shake > 0) {
+      // Overscan 1.06 при тряске — за краями арены не видно «голых» пикселей (ТЗ §3.4 / G5)
+      x.translate(W / 2, H / 2);
+      x.scale(1.06, 1.06);
+      x.translate(-W / 2, -H / 2);
       const s = (Math.random() - 0.5) * this.shake;
-      x.translate(s, s);
+      // Направленная составляющая: урон сбоку -> преобладает горизонтальный сдвиг
+      x.translate(s + this.shakeDx * this.shake * 0.55, s + this.shakeDy * this.shake * 0.55);
       if (!this.bonusSplash || this.bonusSplash.timer <= 0) {
         this.shake *= 0.86;
-        if (this.shake < 0.25) this.shake = 0;
+        if (this.shake < 0.25) { this.shake = 0; this.shakeDx = 0; this.shakeDy = 0; }
       }
     }
 
     this.drawLocationBg();
+    this.drawAmbientFx();       // живой фон: тон локации, пыль/туман, фонарик (ТЗ §4)
     this.drawEnvironmentAndItems();
+    this.drawCorpses();         // падающие трупы зомби (ТЗ §5.1)
     this.drawNekichTelegraphs();
     this.drawProjectiles();
     this.drawAllActors();
+    this.drawRings();           // кольцевые hit-pop / shockwave-события
+    this.drawParticles();       // пул частиц с типами spark/smoke/blood/glow
+    this.drawPostFx();          // виньетка, вспышки, красная рамка урона
     this.drawHUD();
     this.drawBonusSplashOverlay();
 
@@ -117,6 +128,14 @@ function toMenu() {
 }
 
 $('startBtn').onclick = start;
+
+// Селектор качества графики (ТЗ §6.1)
+(() => {
+  const sel = document.getElementById('qualitySelect');
+  if (!sel) return;
+  sel.value = Game.quality;
+  sel.onchange = () => Game.setQuality(sel.value);
+})();
 $('again').onclick = start;
 $('toMenu').onclick = toMenu;
 
@@ -139,6 +158,20 @@ function loop(now) {
   lastTime = now;
 
   if (state === 'play' && !Game.isPaused) {
+    // Авто-дампинг качества графики (ТЗ §6): среднее время кадра > 16 мс ~2 сек -> ступень вниз
+    if (Game.autoQuality !== false) {
+      Game._perfAvg = Game._perfAvg ? Game._perfAvg * 0.95 + Math.min(dt, 40) * 0.05 : dt;
+      if (Game._perfAvg > 16.7) {
+        Game._slowFrames = (Game._slowFrames || 0) + 1;
+        if (Game._slowFrames > 120 && Game.quality !== 'low') {
+          Game.setQuality(Game.quality === 'high' ? 'med' : 'low');
+          Game._slowFrames = 0;
+          Game._perfAvg = 0;
+        }
+      } else {
+        Game._slowFrames = Math.max(0, (Game._slowFrames || 0) - 2);
+      }
+    }
     accumulator += dt;
     while (accumulator >= STEP) {
       Game.step();

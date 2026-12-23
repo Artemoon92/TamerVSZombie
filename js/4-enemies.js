@@ -78,13 +78,14 @@ Object.assign(Game, {
     this.k++;
     this.killsSinceCig++;
 
+    this.spawnCorpse(z);
     const bloodCol = z.type === 'spit' ? 'rgba(46,230,177,0.35)' : (z.type === 'run' ? 'rgba(210,60,40,0.32)' : 'rgba(95,145,55,0.34)');
     const partCol = z.type === 'spit' ? '#2ee6b1' : (z.type === 'run' ? '#ff5238' : '#7ab846');
     this.addDecal(z.x, z.y, bloodCol, z.r * 1.25);
     for (let p = 0; p < 7; p++) {
       const pa = Math.random() * Math.PI * 2;
       const spd = 1 + Math.random() * 2.8;
-      this.particles.push({ x: z.x, y: z.y, vx: Math.cos(pa) * spd, vy: Math.sin(pa) * spd, r: 2.2 + Math.random() * 2.2, life: 22 + Math.random() * 12, col: partCol });
+      this.emitParticle({ x: z.x, y: z.y, vx: Math.cos(pa) * spd, vy: Math.sin(pa) * spd, r: 2.2 + Math.random() * 2.2, life: 22 + Math.random() * 12, col: partCol, kind: 'blood', drag: 0.9, grav: 0.06, decal: bloodCol });
     }
 
     // Дроп монет: анти-абуз на боссах + стабилизация на Ур. 5+ (55% шанс для обычных и бегунов)
@@ -174,7 +175,7 @@ Object.assign(Game, {
           b.travel = 0;
           b.maxTravel = 180; // После отскока пуля пролетает максимум 180 px
           for (let s = 0; s < 4; s++) {
-            this.particles.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 3, r: 1.8, life: 12, col: '#4dc3ff' });
+            this.emitParticle({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 3, r: 1.8, life: 12, col: '#4dc3ff', kind: 'spark', drag: 0.9 });
           }
         }
       }
@@ -193,8 +194,9 @@ Object.assign(Game, {
           z.hitFlash = 3;
           this.addPopup(z.x, z.y - 8, Math.round(actualDmg * 10) / 10, '#ffffff');
           for (let s = 0; s < 3; s++) {
-            this.particles.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 2.8, vy: (Math.random() - 0.5) * 2.8, r: 2, life: 11, col: z.type === 'tank' ? '#94a3b8' : '#ffcc33' });
+            this.emitParticle({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 2.8, vy: (Math.random() - 0.5) * 2.8, r: 2, life: 11, col: z.type === 'tank' ? '#94a3b8' : '#ffcc33', kind: 'spark', drag: 0.9 });
           }
+          if (this.quality !== 'low') this.addRing(b.x, b.y, z.type === 'tank' ? '#94a3b8' : '#ffffff', 20, 8, 2);
           if (this.hasKnockback) {
             const ka = Math.atan2(b.vy, b.vx);
             const kb = z.type === 'tank' ? 2.5 : 11;
@@ -233,8 +235,9 @@ Object.assign(Game, {
           this.boss.hitFlash = 3;
           this.addPopup(this.boss.x + (Math.random() - 0.5) * 14, this.boss.y - 12, Math.round(b.dmg * 10) / 10, '#ffffff');
           for (let s = 0; s < 4; s++) {
-            this.particles.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 3, r: 2.2, life: 12, col: '#ff3860' });
+            this.emitParticle({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 3, r: 2.2, life: 12, col: '#ff3860', kind: 'spark', drag: 0.9 });
           }
+          if (this.quality !== 'low') this.addRing(b.x, b.y, '#ff3860', 26, 9, 2.5);
           if (b.pierce > 0) {
             b.pierce--;
             b.dmg *= 0.80;
@@ -285,7 +288,7 @@ Object.assign(Game, {
           z.tacklePrep--;
           if (z.tacklePrep === 0) {
             z.tackleTimer = 10;
-            this.shake = Math.max(this.shake, 3.5);
+            this.addShake(3.5, Math.cos(z.tackleAng), Math.sin(z.tackleAng));
             this.bb.push({
               x: z.x + Math.cos(z.tackleAng) * 16,
               y: z.y + Math.sin(z.tackleAng) * 16,
@@ -421,9 +424,9 @@ Object.assign(Game, {
       b.travel = (b.travel || 0) + Math.hypot(b.vx, b.vy);
 
       if (b.type === 'spit' && this.t % 2 === 0) {
-        this.particles.push({ x: b.x, y: b.y, vx: 0, vy: 0, r: 2.6, life: 10, col: 'rgba(46,230,177,0.55)' });
+        this.emitParticle({ x: b.x, y: b.y, vx: 0, vy: 0, r: 2.6, life: 10, col: 'rgba(46,230,177,0.55)', kind: 'glow', glow: 'mint' });
       } else if (b.type === 'slam' && this.t % 2 === 0) {
-        this.particles.push({ x: b.x + (Math.random() - 0.5) * 14, y: b.y + (Math.random() - 0.5) * 14, vx: 0, vy: 0, r: 3, life: 12, col: 'rgba(255,204,51,0.45)' });
+        this.emitParticle({ x: b.x + (Math.random() - 0.5) * 14, y: b.y + (Math.random() - 0.5) * 14, vx: 0, vy: 0, r: 3, life: 12, col: 'rgba(255,204,51,0.45)', kind: 'glow', glow: 'gold' });
       }
 
       if (!this.inv && !this.isGrabbed && this.buffHookah === 0 && Math.hypot(b.x - this.x, b.y - this.y) < b.r + 10) {
@@ -436,7 +439,7 @@ Object.assign(Game, {
           const ka = b.ang || Math.atan2(b.vy, b.vx);
           this.x = Math.max(18, Math.min(W - 18, this.x + Math.cos(ka) * 28));
           this.y = Math.max(66, Math.min(H - 26, this.y + Math.sin(ka) * 28));
-          this.shake = 6;
+          this.addShake(6, Math.cos(ka), Math.sin(ka));
           this.addPopup(this.x, this.y - 18, 'ОГЛУШЕНИЕ ЩИТОМ!', '#ffcc33');
         }
         let pDmg = 10;
@@ -487,11 +490,12 @@ Object.assign(Game, {
       cb.timer--;
       if (cb.timer <= 0) {
         cb.done = true;
-        this.shake = Math.max(this.shake, 5);
+        this.addShake(5);
         this.addDecal(cb.x, cb.y, 'rgba(10,10,14,0.55)', 22);
+        this.addRing(cb.x, cb.y, '#ff9f1c', 46, 12, 3);
         for (let p = 0; p < 8; p++) {
           const pa = Math.random() * Math.PI * 2;
-          this.particles.push({ x: cb.x, y: cb.y, vx: Math.cos(pa) * 2.6, vy: Math.sin(pa) * 2.6, r: 4.5, life: 22, col: '#ff9f1c' });
+          this.emitParticle({ x: cb.x, y: cb.y, vx: Math.cos(pa) * 2.6, vy: Math.sin(pa) * 2.6, r: 4.5, life: 22, col: '#ff9f1c', kind: 'glow', glow: 'ember', drag: 0.9 });
         }
         if (!this.inv && !this.isGrabbed && this.buffHookah === 0 && Math.hypot(this.x - cb.x, this.y - cb.y) < 26) {
           this.takeDamage(Math.round(12 * bMult));
@@ -544,10 +548,11 @@ Object.assign(Game, {
       if (sp.phase === 'warn' && sp.timer <= 0) {
         sp.phase = 'active';
         sp.timer = 36;
-        this.shake = Math.max(this.shake, 4.5);
+        this.addShake(4.5);
+        this.addRing(sp.x, sp.y, '#8c694a', 30, 10, 2.5);
         for (let p = 0; p < 6; p++) {
           const pa = Math.random() * Math.PI * 2;
-          this.particles.push({ x: sp.x, y: sp.y, vx: Math.cos(pa) * 2, vy: Math.sin(pa) * 2, r: 3, life: 18, col: '#8c694a' });
+          this.emitParticle({ x: sp.x, y: sp.y, vx: Math.cos(pa) * 2, vy: Math.sin(pa) * 2, r: 3, life: 18, col: '#8c694a', kind: 'smoke', drag: 0.92 });
         }
         if (this.buffHookah === 0 && !this.inv && !this.isGrabbed && Math.hypot(this.x - sp.x, this.y - sp.y) < sp.r + 7) {
           this.takeDamage(Math.round(18 * bMult));

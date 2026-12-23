@@ -20,6 +20,14 @@
     <p class="hint">Управляй WASD или пальцем. Собирай золото с зомби, закупайся в магазинчике Мака между отделами и очисти офис!</p>
 
     <button class="btn go" id="startBtn">В бой!</button>
+    <label class="hint" for="qualitySelect" style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px">
+      Качество графики:
+      <select id="qualitySelect" style="background:#111827;color:#e5e7eb;border:1px solid #374151;border-radius:8px;padding:4px 8px;font:inherit">
+        <option value="low">Низкое</option>
+        <option value="med">Среднее</option>
+        <option value="high">Высокое</option>
+      </select>
+    </label>
     <p class="hint" id="menuBestLine">Рекорд: 0 🧟 · Макс. отдел: 1</p>
   </div>
 
@@ -84,6 +92,7 @@
 <!-- Подключение модулей строго по порядку -->
 <script src="js/1-config.js"></script>
 <script src="js/2-core.js"></script>
+<script src="js/2b-gfx-cache.js"></script>
 <script src="js/3-player.js"></script>
 <script src="js/4-enemies.js"></script>
 <script src="js/5-bosses.js"></script>
