@@ -28,16 +28,18 @@ Object.assign(Game, {
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     x.save();
     if (this.shake > 0) {
-      // Overscan при тряске — за краями арены не видно «голых» пикселей (ТЗ §3.4 / G5)
+      // Тряска отключена глобально (CONFIG.shake.enabled = false): кадр не смещается и не масштабируется.
       const sCfg = CONFIG.shake || {};
-      if (sCfg.overscan !== false) {
+      if (sCfg.enabled !== false && sCfg.overscan !== false) {
         x.translate(W / 2, H / 2);
         x.scale(1.04, 1.04);
         x.translate(-W / 2, -H / 2);
       }
-      const s = (Math.random() - 0.5) * this.shake;
-      // Направленная составляющая: урон сбоку -> преобладает горизонтальный сдвиг
-      x.translate(s + this.shakeDx * this.shake * 0.55, s + this.shakeDy * this.shake * 0.55);
+      if (sCfg.enabled !== false) {
+        const s = (Math.random() - 0.5) * this.shake;
+        // Направленная составляющая: урон сбоку -> преобладает горизонтальный сдвиг
+        x.translate(s + this.shakeDx * this.shake * 0.55, s + this.shakeDy * this.shake * 0.55);
+      }
       if (!this.bonusSplash || this.bonusSplash.timer <= 0) {
         this.shake *= sCfg.decay ?? 0.84;
         if (this.shake < 0.25) { this.shake = 0; this.shakeDx = 0; this.shakeDy = 0; }

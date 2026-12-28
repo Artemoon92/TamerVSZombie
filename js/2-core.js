@@ -294,10 +294,11 @@ const Game = {
   },
 
   // Направленная тряска: dx/dy — вектор удара (G5). Без параметров — изотропно
-  // Комфорт игрока: амплитуда масштабируется CONFIG.shake.scale и режется потолком max,
-  // слабые события (<1.2) не трясут экран вовсе, накопление ограничено одним максимумом
+  // ТРЯСКА ПОЛНОСТЬЮ ОТКЛЮЧЕНА (CONFIG.shake.enabled = false): метод сохранён как no-op,
+  // чтобы все существующие вызовы в player/enemies/bosses продолжали работать без правок.
   addShake(amount, dirX = 0, dirY = 0) {
     const sCfg = CONFIG.shake || {};
+    if (sCfg.enabled === false) return;   // рубильник комфорта игрока
     const scaled = Math.min(sCfg.max ?? 7, amount * (sCfg.scale ?? 0.55));
     if (scaled < 1.2) return;          // микро-тряски от стрелковых мелочей — пропускаем
     if (scaled <= this.shake) return;
