@@ -288,7 +288,7 @@ Object.assign(Game, {
           z.tacklePrep--;
           if (z.tacklePrep === 0) {
             z.tackleTimer = 10;
-            this.addShake(3.5, Math.cos(z.tackleAng), Math.sin(z.tackleAng));
+            this.addShake(2.5, Math.cos(z.tackleAng), Math.sin(z.tackleAng));
             this.bb.push({
               x: z.x + Math.cos(z.tackleAng) * 16,
               y: z.y + Math.sin(z.tackleAng) * 16,
