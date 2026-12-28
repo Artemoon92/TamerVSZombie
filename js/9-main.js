@@ -28,15 +28,18 @@ Object.assign(Game, {
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     x.save();
     if (this.shake > 0) {
-      // Overscan 1.06 при тряске — за краями арены не видно «голых» пикселей (ТЗ §3.4 / G5)
-      x.translate(W / 2, H / 2);
-      x.scale(1.06, 1.06);
-      x.translate(-W / 2, -H / 2);
+      // Overscan при тряске — за краями арены не видно «голых» пикселей (ТЗ §3.4 / G5)
+      const sCfg = CONFIG.shake || {};
+      if (sCfg.overscan !== false) {
+        x.translate(W / 2, H / 2);
+        x.scale(1.04, 1.04);
+        x.translate(-W / 2, -H / 2);
+      }
       const s = (Math.random() - 0.5) * this.shake;
       // Направленная составляющая: урон сбоку -> преобладает горизонтальный сдвиг
       x.translate(s + this.shakeDx * this.shake * 0.55, s + this.shakeDy * this.shake * 0.55);
       if (!this.bonusSplash || this.bonusSplash.timer <= 0) {
-        this.shake *= 0.86;
+        this.shake *= sCfg.decay ?? 0.84;
         if (this.shake < 0.25) { this.shake = 0; this.shakeDx = 0; this.shakeDy = 0; }
       }
     }

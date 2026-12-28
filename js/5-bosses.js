@@ -140,7 +140,7 @@ Object.assign(Game, {
 
           if (hitLeft || hitRight || hitTop || hitBot) {
             B.bounces--;
-            this.addShake(4.5);
+            this.addShake(2.6);
             if (B.bounces < 0) {
               B.state = 'chase'; B.timer = 125;
             } else {
@@ -608,7 +608,7 @@ Object.assign(Game, {
 
         if (hitWall) {
           B.bounces--;
-          this.addShake(4.5);
+          this.addShake(2.6);
           if (B.bounces < 0) {
             B.state = 'chase';
             B.timer = 135;

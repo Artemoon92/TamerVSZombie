@@ -372,13 +372,13 @@ Object.assign(Game, {
       const T = this.tiguan;
       if (T.phase === 'warn') {
         T.timer--;
-        this.addShake(2.5);
+        this.addShake(1.8); // warn: мягко
         if (T.timer <= 0) {
           T.phase = 'drive';
         }
       } else if (T.phase === 'drive') {
         T.x += T.vx;
-        this.addShake(5.2);
+        this.addShake(3.2);
         if (this.t % 2 === 0) {
           this.tracks.push({ x: T.x - 36, y: T.y - 18, life: 230 });
           this.tracks.push({ x: T.x - 36, y: T.y + 18, life: 230 });

@@ -294,9 +294,14 @@ const Game = {
   },
 
   // Направленная тряска: dx/dy — вектор удара (G5). Без параметров — изотропно
+  // Комфорт игрока: амплитуда масштабируется CONFIG.shake.scale и режется потолком max,
+  // слабые события (<1.2) не трясут экран вовсе, накопление ограничено одним максимумом
   addShake(amount, dirX = 0, dirY = 0) {
-    if (amount <= this.shake) return;
-    this.shake = amount;
+    const sCfg = CONFIG.shake || {};
+    const scaled = Math.min(sCfg.max ?? 7, amount * (sCfg.scale ?? 0.55));
+    if (scaled < 1.2) return;          // микро-тряски от стрелковых мелочей — пропускаем
+    if (scaled <= this.shake) return;
+    this.shake = scaled;
     const d = Math.hypot(dirX, dirY);
     if (d > 0.001) { this.shakeDx = dirX / d; this.shakeDy = dirY / d; }
     else { this.shakeDx = 0; this.shakeDy = 0; }
